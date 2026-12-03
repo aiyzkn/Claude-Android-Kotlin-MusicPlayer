@@ -81,7 +81,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun publishToWidgets(player: Player) {
         val metadata = player.mediaMetadata
-        widgets.publish(nowPlayingOf(metadata.title, metadata.artist, player.isPlaying))
+        widgets.publish(nowPlayingOf(metadata.title, metadata.artist, player.isPlaying, player.currentMediaItem?.mediaId))
     }
 
     private fun saveQueue(player: Player) {
@@ -159,7 +159,14 @@ class PlaybackService : MediaSessionService() {
         audioSession.announceClose()
         session?.run {
             // 止まったことを出す（曲は残し、次に押せばサービスが起きて続きから鳴る）
-            widgets.publish(nowPlayingOf(player.mediaMetadata.title, player.mediaMetadata.artist, isPlaying = false))
+            widgets.publish(
+                nowPlayingOf(
+                    player.mediaMetadata.title,
+                    player.mediaMetadata.artist,
+                    isPlaying = false,
+                    mediaId = player.currentMediaItem?.mediaId,
+                ),
+            )
             player.removeListener(historyListener)
             player.release()
             release()

@@ -30,6 +30,18 @@ class WidgetStateTest {
     }
 
     @Test
+    fun mediaIdIsParsedWhenNumeric() {
+        assertEquals(42L, nowPlayingOf("Song", "Artist", isPlaying = true, mediaId = "42").mediaId)
+        assertNull(nowPlayingOf("Song", "Artist", isPlaying = true, mediaId = "not-a-number").mediaId)
+        assertNull(nowPlayingOf("Song", "Artist", isPlaying = true).mediaId)
+    }
+
+    @Test
+    fun nothingPlayingHasNoMediaId() {
+        assertEquals(NowPlaying.NONE, nowPlayingOf(null, null, isPlaying = false, mediaId = "42"))
+    }
+
+    @Test
     fun recentSongsSkipMissingAndKeepOrder() {
         val byId = listOf(1L, 2L, 3L).associateWith(::song)
         assertEquals(listOf(3L, 1L), recentSongsForWidget(listOf(3L, 9L, 1L, 3L), byId).map { it.id })
