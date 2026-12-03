@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -44,8 +45,8 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.github.aiyzkn.lyra.MainActivity
 import io.github.aiyzkn.lyra.R
+import io.github.aiyzkn.lyra.data.Settings
 import io.github.aiyzkn.lyra.data.Song
-import io.github.aiyzkn.lyra.ui.theme.HoloBlueLight
 import io.github.aiyzkn.lyra.ui.theme.HoloTextPrimary
 import io.github.aiyzkn.lyra.ui.theme.HoloTextSecondary
 import kotlinx.coroutines.flow.first
@@ -54,7 +55,6 @@ import kotlinx.coroutines.flow.first
 private val WidgetBackground = Color(0xE6101010)
 private val Primary = ColorProvider(HoloTextPrimary)
 private val Secondary = ColorProvider(HoloTextSecondary)
-private val Accent = ColorProvider(HoloBlueLight)
 
 private val SMALL = DpSize(250.dp, 40.dp)
 private val LARGE = DpSize(250.dp, 110.dp)
@@ -66,15 +66,19 @@ class NowPlayingWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val updates = NowPlayingStore.flow(context)
         val initial = NowPlayingStore.read(context)
+        val settings = context.widgetEntryPoint().settingsRepository().settings
+        val initialSettings = settings.first()
         provideContent {
             val nowPlaying by updates.collectAsState(initial)
-            NowPlayingContent(nowPlaying)
+            // 描画のセッションの間にアクセントを替えても、描き直しに反映させる
+            val current by settings.collectAsState(initialSettings)
+            NowPlayingContent(nowPlaying, widgetColorsOf(current.accent))
         }
     }
 }
 
 @Composable
-private fun NowPlayingContent(nowPlaying: NowPlaying) {
+private fun NowPlayingContent(nowPlaying: NowPlaying, colors: WidgetColors) {
     val context = LocalContext.current
     val title = nowPlaying.title ?: context.getString(R.string.widget_nothing_playing)
     val artist = nowPlaying.artist ?: if (nowPlaying.hasSong) "" else context.getString(R.string.widget_open_app)
@@ -98,13 +102,13 @@ private fun NowPlayingContent(nowPlaying: NowPlaying) {
                 SongLines(title, artist, titleSize = 16)
             }
             Spacer(GlanceModifier.height(4.dp))
-            Spacer(GlanceModifier.fillMaxWidth().height(1.dp).background(HoloBlueLight))
+            Spacer(GlanceModifier.fillMaxWidth().height(1.dp).background(colors.line))
             Row(
                 modifier = GlanceModifier.fillMaxWidth().padding(top = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Controls(nowPlaying, buttonSize = 48)
+                Controls(nowPlaying, colors, buttonSize = 48)
             }
         }
     } else {
@@ -124,7 +128,7 @@ private fun NowPlayingContent(nowPlaying: NowPlaying) {
                 Spacer(GlanceModifier.width(8.dp))
                 SongLines(title, artist, titleSize = 14)
             }
-            Controls(nowPlaying, buttonSize = 40)
+            Controls(nowPlaying, colors, buttonSize = 40)
         }
     }
 }
@@ -144,22 +148,24 @@ private fun SongLines(title: String, artist: String, titleSize: Int) {
 }
 
 @Composable
-private fun Controls(nowPlaying: NowPlaying, buttonSize: Int) {
+private fun Controls(nowPlaying: NowPlaying, colors: WidgetColors, buttonSize: Int) {
     val context = LocalContext.current
+    val playTint = ColorFilter.tint(ColorProvider(colors.playButton))
     ControlButton(R.drawable.ic_skip_previous, context.getString(R.string.action_previous), buttonSize, actionRunCallback<PreviousAction>())
     if (nowPlaying.isPlaying) {
-        ControlButton(R.drawable.ic_pause, context.getString(R.string.action_pause), buttonSize, actionRunCallback<PlayPauseAction>())
+        ControlButton(R.drawable.ic_pause, context.getString(R.string.action_pause), buttonSize, actionRunCallback<PlayPauseAction>(), playTint)
     } else {
-        ControlButton(R.drawable.ic_play, context.getString(R.string.action_play), buttonSize, actionRunCallback<PlayPauseAction>())
+        ControlButton(R.drawable.ic_play, context.getString(R.string.action_play), buttonSize, actionRunCallback<PlayPauseAction>(), playTint)
     }
     ControlButton(R.drawable.ic_skip_next, context.getString(R.string.action_next), buttonSize, actionRunCallback<NextAction>())
 }
 
 @Composable
-private fun ControlButton(icon: Int, description: String, size: Int, action: Action) {
+private fun ControlButton(icon: Int, description: String, size: Int, action: Action, tint: ColorFilter? = null) {
     Image(
         provider = ImageProvider(icon),
         contentDescription = description,
+        colorFilter = tint,
         modifier = GlanceModifier.size(size.dp).padding((size / 5).dp).cornerRadius((size / 2).dp).clickable(action),
     )
 }
@@ -171,26 +177,29 @@ class RecentWidget : GlanceAppWidget() {
         val history = entry.userLibrary().recentlyPlayed
         val initialIds = history.first()
         val byId = runCatching { entry.musicLibrary().songs() }.getOrDefault(emptyList()).associateBy { it.id }
+        val settings = entry.settingsRepository().settings
+        val initialSettings: Settings = settings.first()
         provideContent {
-            // 描画のセッションの間に履歴が増えても、描き直しに反映させる
+            // 描画のセッションの間に履歴が増えても・アクセントを替えても、描き直しに反映させる
             val ids by history.collectAsState(initialIds)
+            val current by settings.collectAsState(initialSettings)
             val songs = remember(ids) { recentSongsForWidget(ids, byId) }
-            RecentContent(songs)
+            RecentContent(songs, widgetColorsOf(current.accent))
         }
     }
 }
 
 @Composable
-private fun RecentContent(songs: List<Song>) {
+private fun RecentContent(songs: List<Song>, colors: WidgetColors) {
     val context = LocalContext.current
     Column(modifier = GlanceModifier.fillMaxSize().background(WidgetBackground).cornerRadius(16.dp).padding(8.dp)) {
         Text(
             text = context.getString(R.string.tab_recent),
-            style = TextStyle(color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            style = TextStyle(color = ColorProvider(colors.heading), fontSize = 14.sp, fontWeight = FontWeight.Bold),
             modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)
                 .clickable(actionStartActivity<MainActivity>()),
         )
-        Spacer(GlanceModifier.fillMaxWidth().height(1.dp).background(HoloBlueLight))
+        Spacer(GlanceModifier.fillMaxWidth().height(1.dp).background(colors.line))
         if (songs.isEmpty()) {
             Text(
                 text = context.getString(R.string.recent_empty),

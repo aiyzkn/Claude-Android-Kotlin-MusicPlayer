@@ -13,6 +13,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.aiyzkn.lyra.data.MusicLibrary
+import io.github.aiyzkn.lyra.data.SettingsRepository
 import io.github.aiyzkn.lyra.data.UserLibraryRepository
 import io.github.aiyzkn.lyra.playback.PlaybackService
 import io.github.aiyzkn.lyra.playback.toMediaItem
@@ -31,6 +32,7 @@ import kotlin.coroutines.resumeWithException
 interface WidgetEntryPoint {
     fun userLibrary(): UserLibraryRepository
     fun musicLibrary(): MusicLibrary
+    fun settingsRepository(): SettingsRepository
 }
 
 internal fun Context.widgetEntryPoint(): WidgetEntryPoint =
