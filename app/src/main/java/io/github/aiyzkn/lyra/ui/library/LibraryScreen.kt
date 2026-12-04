@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -45,8 +46,10 @@ import io.github.aiyzkn.lyra.data.Genre
 import io.github.aiyzkn.lyra.data.Library
 import io.github.aiyzkn.lyra.data.PlaylistRef
 import io.github.aiyzkn.lyra.data.Song
+import io.github.aiyzkn.lyra.data.artwork.ArtworkTarget
 import io.github.aiyzkn.lyra.data.recentlyAdded
 import io.github.aiyzkn.lyra.data.resolveSongs
+import io.github.aiyzkn.lyra.ui.common.Artwork
 import io.github.aiyzkn.lyra.ui.theme.LyraTheme
 import kotlinx.coroutines.launch
 
@@ -234,6 +237,7 @@ private fun AlbumList(albums: List<Album>, onOpen: (Album) -> Unit) {
                 headline = album.title,
                 supporting = album.artist + " · " + pluralStringResource(R.plurals.song_count, album.songCount, album.songCount),
                 onClick = { onOpen(album) },
+                leading = { Artwork(ArtworkTarget.Album(album.id), Modifier.size(48.dp)) },
             )
         }
     }
@@ -249,14 +253,14 @@ private fun AlbumGrid(albums: List<Album>, onOpen: (Album) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         items(albums, key = { it.id }) { album ->
-            // ジャケットは次の PR（Coil）で出す。いまは正方形の地に名前を重ねる
+            // 正方形のジャケットに、名前を重ねる
             Box(
                 Modifier
                     .aspectRatio(1f)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .clickable { onOpen(album) },
                 contentAlignment = Alignment.BottomStart,
             ) {
+                Artwork(ArtworkTarget.Album(album.id), Modifier.matchParentSize())
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -278,8 +282,14 @@ private fun AlbumGrid(albums: List<Album>, onOpen: (Album) -> Unit) {
 }
 
 @Composable
-private fun Row(headline: String, supporting: String, onClick: (() -> Unit)? = null) {
+private fun Row(
+    headline: String,
+    supporting: String,
+    onClick: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+) {
     ListItem(
+        leadingContent = leading,
         modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
         headlineContent = { Text(headline, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(supporting, maxLines = 1, overflow = TextOverflow.Ellipsis) },
