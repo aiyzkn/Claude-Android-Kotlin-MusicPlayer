@@ -41,6 +41,17 @@ class WidgetUpdater @Inject constructor(
     fun refreshRecent() {
         scope.launch { runCatching { RecentWidget().updateAll(context) } }
     }
+
+    /**
+     * 設定（アクセントの色）を替えたとき。描画のセッションが続いているウィジェットは設定の流れで替わるが、
+     * 終わっているものは描き直さないと替わらないので、すべて描き直す。
+     */
+    fun refreshAll() {
+        scope.launch {
+            runCatching { NowPlayingWidget().updateAll(context) }
+            runCatching { RecentWidget().updateAll(context) }
+        }
+    }
 }
 
 /** いま再生している曲の保存先。ウィジェットの描画（別の処理の流れ）からも読む。 */

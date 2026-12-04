@@ -42,6 +42,7 @@ import io.github.aiyzkn.lyra.data.Settings
 import io.github.aiyzkn.lyra.data.SettingsRepository
 import io.github.aiyzkn.lyra.playback.AudioSession
 import io.github.aiyzkn.lyra.ui.theme.LyraTheme
+import io.github.aiyzkn.lyra.widget.WidgetUpdater
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -52,6 +53,7 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     audioSession: AudioSession,
+    private val widgets: WidgetUpdater,
 ) : ViewModel() {
     val settings: StateFlow<Settings> =
         repository.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Settings())
@@ -60,7 +62,11 @@ class SettingsViewModel @Inject constructor(
     val audioSessionId: Int = audioSession.id
 
     fun setAccent(accent: AccentColor) {
-        viewModelScope.launch { repository.setAccent(accent) }
+        viewModelScope.launch {
+            repository.setAccent(accent)
+            // ホーム画面のウィジェットの色も替える
+            widgets.refreshAll()
+        }
     }
 
     fun setAlbumLayout(layout: AlbumLayout) {
