@@ -1,6 +1,7 @@
 package io.github.aiyzkn.lyra.widget
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,11 +51,16 @@ import io.github.aiyzkn.lyra.data.Song
 import io.github.aiyzkn.lyra.ui.theme.HoloTextPrimary
 import io.github.aiyzkn.lyra.ui.theme.HoloTextSecondary
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 // Holo の暗いテーマのウィジェット（半透明の黒地・水色の線）に寄せる
 private val WidgetBackground = Color(0xE6101010)
 private val Primary = ColorProvider(HoloTextPrimary)
 private val Secondary = ColorProvider(HoloTextSecondary)
+
+/** ジャケットの大きさ（4×2 は 48dp、4×1 は 36dp）。読むのは大きいほうに合わせ、4×1 では縮めて出す。 */
+private const val ARTWORK_LARGE_DP = 48
+private const val ARTWORK_SMALL_DP = 36
 
 private val SMALL = DpSize(250.dp, 40.dp)
 private val LARGE = DpSize(250.dp, 110.dp)
@@ -64,26 +70,29 @@ class NowPlayingWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, LARGE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val updates = NowPlayingStore.flow(context)
-        val initial = NowPlayingStore.read(context)
+        val px = artworkSizePx(ARTWORK_LARGE_DP, context.resources.displayMetrics.density)
+        // 曲が替わったら、その曲のジャケットを読んでから描く（読めなければアイコン）
+        val updates = NowPlayingStore.flow(context).map { it to ArtworkLoader.load(context, it.mediaId, px) }
+        val initial = NowPlayingStore.read(context).let { it to ArtworkLoader.load(context, it.mediaId, px) }
         val settings = context.widgetEntryPoint().settingsRepository().settings
         val initialSettings = settings.first()
         provideContent {
-            val nowPlaying by updates.collectAsState(initial)
+            val (nowPlaying, artwork) = updates.collectAsState(initial).value
             // 描画のセッションの間にアクセントを替えても、描き直しに反映させる
             val current by settings.collectAsState(initialSettings)
-            NowPlayingContent(nowPlaying, widgetColorsOf(current.accent))
+            NowPlayingContent(nowPlaying, artwork, widgetColorsOf(current.accent))
         }
     }
 }
 
 @Composable
-private fun NowPlayingContent(nowPlaying: NowPlaying, colors: WidgetColors) {
+private fun NowPlayingContent(nowPlaying: NowPlaying, artwork: Bitmap?, colors: WidgetColors) {
     val context = LocalContext.current
     val title = nowPlaying.title ?: context.getString(R.string.widget_nothing_playing)
     val artist = nowPlaying.artist ?: if (nowPlaying.hasSong) "" else context.getString(R.string.widget_open_app)
     val openApp = actionStartActivity<MainActivity>()
     val large = LocalSize.current.height >= LARGE.height
+    val artworkProvider = artwork?.let { ImageProvider(it) } ?: ImageProvider(R.mipmap.ic_launcher)
 
     if (large) {
         Column(
@@ -94,9 +103,9 @@ private fun NowPlayingContent(nowPlaying: NowPlaying, colors: WidgetColors) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
-                    provider = ImageProvider(R.mipmap.ic_launcher),
+                    provider = artworkProvider,
                     contentDescription = null,
-                    modifier = GlanceModifier.size(48.dp),
+                    modifier = GlanceModifier.size(ARTWORK_LARGE_DP.dp),
                 )
                 Spacer(GlanceModifier.width(12.dp))
                 SongLines(title, artist, titleSize = 16)
@@ -121,9 +130,9 @@ private fun NowPlayingContent(nowPlaying: NowPlaying, colors: WidgetColors) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
-                    provider = ImageProvider(R.mipmap.ic_launcher),
+                    provider = artworkProvider,
                     contentDescription = null,
-                    modifier = GlanceModifier.size(36.dp),
+                    modifier = GlanceModifier.size(ARTWORK_SMALL_DP.dp),
                 )
                 Spacer(GlanceModifier.width(8.dp))
                 SongLines(title, artist, titleSize = 14)

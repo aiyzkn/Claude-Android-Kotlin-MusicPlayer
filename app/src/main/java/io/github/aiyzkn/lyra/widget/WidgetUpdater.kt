@@ -60,12 +60,14 @@ internal object NowPlayingStore {
     private const val TITLE = "title"
     private const val ARTIST = "artist"
     private const val PLAYING = "playing"
+    private const val MEDIA_ID = "media_id"
 
     fun write(context: Context, value: NowPlaying) {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit {
             putString(TITLE, value.title)
             putString(ARTIST, value.artist)
             putBoolean(PLAYING, value.isPlaying)
+            if (value.mediaId != null) putLong(MEDIA_ID, value.mediaId) else remove(MEDIA_ID)
         }
     }
 
@@ -84,6 +86,9 @@ internal object NowPlayingStore {
 
     fun read(context: Context): NowPlaying {
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        // 古い保存（曲の ID が無い）は、ID 無し（アイコンのまま）として読む
+        val mediaId = if (prefs.contains(MEDIA_ID)) prefs.getLong(MEDIA_ID, 0L) else null
         return nowPlayingOf(prefs.getString(TITLE, null), prefs.getString(ARTIST, null), prefs.getBoolean(PLAYING, false))
+            .let { if (it.hasSong) it.copy(mediaId = mediaId) else it }
     }
 }
