@@ -34,3 +34,17 @@ class ArtworkReaderTest {
         assertNotEquals(artworkKey(ArtworkTarget.Album(7), 48), artworkKey(ArtworkTarget.Album(7), 192))
     }
 }
+
+class ArtworkFetcherTest {
+    @Test
+    fun requestSizeUsesLongerSide() {
+        assertEquals(192, requestSizePx(192, 144))
+        assertEquals(300, requestSizePx(0, 300))
+    }
+
+    @Test
+    fun unknownSizeFallsBackToDefault() {
+        assertEquals(DEFAULT_ARTWORK_PX, requestSizePx(0, 0))
+        assertEquals(DEFAULT_ARTWORK_PX, requestSizePx(-1, -1))
+    }
+}
