@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -42,9 +43,11 @@ import io.github.aiyzkn.lyra.data.Album
 import io.github.aiyzkn.lyra.data.Library
 import io.github.aiyzkn.lyra.data.Song
 import io.github.aiyzkn.lyra.data.albumsOfArtist
+import io.github.aiyzkn.lyra.data.artwork.ArtworkTarget
 import io.github.aiyzkn.lyra.data.songsOfAlbum
 import io.github.aiyzkn.lyra.data.songsOfArtist
 import io.github.aiyzkn.lyra.data.songsOfGenre
+import io.github.aiyzkn.lyra.ui.common.Artwork
 import io.github.aiyzkn.lyra.ui.theme.LyraTheme
 
 /** アーティストの詳細のタブ。 */
@@ -127,6 +130,7 @@ fun AlbumDetail(
                 subtitle = pluralStringResource(R.plurals.song_count, songs.size, songs.size) +
                     " · " + formatDuration(songs.sumOf { it.durationMs }),
                 listState = listState,
+                artwork = ArtworkTarget.Album(album.id),
             )
         }
         item(key = "artist") {
@@ -156,7 +160,7 @@ fun GenreDetail(
 
 /** 一覧の先頭に置く大きな見出し。スクロールすると、一覧の半分の速さで上へずれる（視差）。 */
 @Composable
-private fun ParallaxHeader(title: String, subtitle: String, listState: LazyListState) {
+private fun ParallaxHeader(title: String, subtitle: String, listState: LazyListState, artwork: ArtworkTarget? = null) {
     val primary = MaterialTheme.colorScheme.primary
     val background = MaterialTheme.colorScheme.background
     Box(
@@ -170,10 +174,24 @@ private fun ParallaxHeader(title: String, subtitle: String, listState: LazyListS
                 } else {
                     0f
                 }
-            }
-            .background(Brush.verticalGradient(listOf(primary.copy(alpha = 0.45f), background))),
+            },
         contentAlignment = Alignment.BottomStart,
     ) {
+        // アルバムはジャケットを敷き、その上に、下へ行くほど地の色になる帯を重ねる（文字を読みやすく）
+        if (artwork != null) Artwork(artwork, Modifier.matchParentSize())
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        if (artwork != null) {
+                            listOf(Color.Transparent, background.copy(alpha = 0.6f), background)
+                        } else {
+                            listOf(primary.copy(alpha = 0.45f), background)
+                        },
+                    ),
+                ),
+        )
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

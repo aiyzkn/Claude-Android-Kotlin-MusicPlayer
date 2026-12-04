@@ -31,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +38,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.aiyzkn.lyra.R
+import io.github.aiyzkn.lyra.data.artwork.ArtworkTarget
+import io.github.aiyzkn.lyra.ui.common.Artwork
 import io.github.aiyzkn.lyra.ui.library.formatDuration
 import io.github.aiyzkn.lyra.ui.theme.LyraTheme
 
@@ -68,7 +69,7 @@ fun MiniPlayer(
                     .padding(start = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ArtPlaceholder(Modifier.size(48.dp))
+                Artwork(state.songId?.let(ArtworkTarget::Song), Modifier.size(48.dp))
                 Column(
                     Modifier
                         .weight(1f)
@@ -118,7 +119,8 @@ fun NowPlayingScreen(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ArtPlaceholder(
+            Artwork(
+                state.songId?.let(ArtworkTarget::Song),
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f),
@@ -218,19 +220,6 @@ private fun ControlButton(
 @Composable
 private fun TimeText(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-/** ジャケットの代わり（画像は後の PR で出す）。 */
-@Composable
-private fun ArtPlaceholder(modifier: Modifier = Modifier) {
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-        Icon(
-            painterResource(R.drawable.ic_play),
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.15f),
-            modifier = Modifier.fillMaxSize(0.4f),
-        )
-    }
 }
 
 @Preview
